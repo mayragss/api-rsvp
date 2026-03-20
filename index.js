@@ -33,20 +33,87 @@ const swaggerOptions = {
             },
         ],
     },
-    apis: [], // Pode adicionar caminhos de ficheiros aqui para usar JSDoc
+    apis: ["./index.js"], // Caminho para este ficheiro para usar JSDoc
 };
 
 const swaggerSpec = swaggerJsdoc(swaggerOptions);
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 // MongoDB connection
-const MONGO_URI = process.env.MONGO_URI || "mongodb://admin:admin123@localhost:27017/wedding_db?authSource=admin";
+const MONGO_URI = process.env.MONGO_URI || "mongodb://admin:admin123@host.docker.internal:27017/wedding_db?authSource=admin";
 mongoose
     .connect(MONGO_URI)
     .then(() => console.log("Connected to MongoDB"))
     .catch((err) => console.error("Error connecting to MongoDB:", err));
 
+/**
+ * @swagger
+ * components:
+ *   schemas:
+ *     RSVP:
+ *       type: object
+ *       required:
+ *         - firstName
+ *         - lastName
+ *         - phone
+ *         - attending
+ *       properties:
+ *         id:
+ *           type: string
+ *           description: ID gerado automaticamente pelo MongoDB
+ *         firstName:
+ *           type: string
+ *           description: Primeiro nome do convidado
+ *         lastName:
+ *           type: string
+ *           description: Apelido do convidado
+ *         phone:
+ *           type: string
+ *           description: Número de telefone do convidado
+ *         attending:
+ *           type: string
+ *           enum: [yes, no]
+ *           description: Confirmação de presença
+ *         submittedAt:
+ *           type: string
+ *           format: date-time
+ *           description: Data de submissão do RSVP
+ *       example:
+ *         firstName: João
+ *         lastName: Silva
+ *         phone: "912345678"
+ *         attending: yes
+ */
+
 // Routes
+
+/**
+ * @swagger
+ * /api/rsvp:
+ *   post:
+ *     summary: Regista um novo RSVP
+ *     tags: [RSVP]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/RSVP'
+ *     responses:
+ *       201:
+ *         description: RSVP registado com sucesso
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *       400:
+ *         description: Campos obrigatórios em falta
+ *       500:
+ *         description: Erro ao registar RSVP
+ */
 app.post("/api/rsvp", async (req, res) => {
     try {
         const { firstName, lastName, phone, attending } = req.body;
@@ -71,6 +138,24 @@ app.post("/api/rsvp", async (req, res) => {
     }
 });
 
+/**
+ * @swagger
+ * /api/rsvp:
+ *   get:
+ *     summary: Lista todos os RSVPs
+ *     tags: [RSVP]
+ *     responses:
+ *       200:
+ *         description: Lista de RSVPs recuperada com sucesso
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/RSVP'
+ *       500:
+ *         description: Erro ao procurar RSVPs
+ */
 app.get("/api/rsvp", async (req, res) => {
     try {
         const rsvps = await RSVP.find().sort({ submittedAt: -1 });
@@ -80,6 +165,21 @@ app.get("/api/rsvp", async (req, res) => {
     }
 });
 
+/**
+ * @swagger
+ * /health:
+ *   get:
+ *     summary: Verifica o estado da API
+ *     tags: [Health]
+ *     responses:
+ *       200:
+ *         description: API está saudável
+ *         content:
+ *           text/plain:
+ *             schema:
+ *               type: string
+ *               example: API is healthy
+ */
 app.get("/health", (req, res) => {
     res.send("API is healthy");
 });
